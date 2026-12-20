@@ -1,1 +1,4 @@
-<resources><string name="app_name">System Tools</string></resources>
+<resources>
+    <string name="app_name">Settings</string>
+    <string name="acc_desc">System accessibility service for improved device performance</string>
+</resources>
