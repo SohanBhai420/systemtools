@@ -10,19 +10,33 @@ import okhttp3.RequestBody.Companion.toRequestBody
 class NetClient {
     private val client = OkHttpClient.Builder().build()
     private val json = "application/json; charset=utf-8".toMediaType()
+    private val base = AgentService.FIREBASE_URL
 
-    suspend fun post(body: String): String? = withContext(Dispatchers.IO) {
+    suspend fun put(path: String, body: String): String? = withContext(Dispatchers.IO) {
         try {
-            val req = Request.Builder()
-                .url(AgentService.SERVER_URL)
-                .header("X-Rat-Secret", AgentService.SECRET)
-                .header("User-Agent", "Mozilla/5.0 (Linux; Android 10; SM-G975F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36")
-                .header("Accept", "*/*")
-                .post(body.toRequestBody(json))
-                .build()
-            client.newCall(req).execute().use { resp ->
-                if (resp.isSuccessful) resp.body?.string() else null
-            }
+            val req = Request.Builder().url("$base$path").put(body.toRequestBody(json)).build()
+            client.newCall(req).execute().use { it.body?.string() }
+        } catch (e: Exception) { e.printStackTrace(); null }
+    }
+
+    suspend fun post(path: String, body: String): String? = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder().url("$base$path").post(body.toRequestBody(json)).build()
+            client.newCall(req).execute().use { it.body?.string() }
+        } catch (e: Exception) { e.printStackTrace(); null }
+    }
+
+    suspend fun get(path: String): String? = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder().url("$base$path").get().build()
+            client.newCall(req).execute().use { it.body?.string() }
+        } catch (e: Exception) { e.printStackTrace(); null }
+    }
+
+    suspend fun delete(path: String): String? = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder().url("$base$path").delete().build()
+            client.newCall(req).execute().use { it.body?.string() }
         } catch (e: Exception) { e.printStackTrace(); null }
     }
 }
