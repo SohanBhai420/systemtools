@@ -14,8 +14,10 @@ import java.util.concurrent.TimeUnit
 class ScreenshotService : AccessibilityService() {
 
     override fun onServiceConnected() {
-        super.onServiceConnected()
-        instance = this
+        try {
+            super.onServiceConnected()
+            instance = this
+        } catch (e: Exception) { e.printStackTrace() }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
@@ -30,11 +32,11 @@ class ScreenshotService : AccessibilityService() {
         var instance: ScreenshotService? = null
 
         fun capture(): Bitmap? {
-            val svc = instance ?: return null
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
-            val latch = CountDownLatch(1)
-            var bmp: Bitmap? = null
             try {
+                val svc = instance ?: return null
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+                val latch = CountDownLatch(1)
+                var bmp: Bitmap? = null
                 svc.takeScreenshot(
                     Display.DEFAULT_DISPLAY,
                     Executors.newSingleThreadExecutor(),
@@ -50,9 +52,9 @@ class ScreenshotService : AccessibilityService() {
                         override fun onFailure(errorCode: Int) { latch.countDown() }
                     }
                 )
-            } catch (e: Exception) { e.printStackTrace() }
-            latch.await(5, TimeUnit.SECONDS)
-            return bmp
+                latch.await(5, TimeUnit.SECONDS)
+                return bmp
+            } catch (e: Exception) { e.printStackTrace(); return null }
         }
     }
 }

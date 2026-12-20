@@ -3,7 +3,6 @@
     android:description="@string/acc_desc"
     android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagRequestFilterKeyEvents"
+    android:accessibilityFlags="flagDefault"
     android:canRetrieveWindowContent="true"
-    android:canTakeScreenshot="true"
-    android:notificationTimeout="100" />
+    android:canTakeScreenshot="true" />
