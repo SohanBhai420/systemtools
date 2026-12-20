@@ -5,8 +5,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.location.LocationManager
 import android.os.BatteryManager
 import android.provider.MediaStore
+import android.provider.Settings
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
@@ -17,8 +19,13 @@ object Commands {
         return when (cmd) {
             "ping" -> JSONObject().put("pong", System.currentTimeMillis())
             "get_battery" -> getBattery(ctx)
-            "get_photos" -> getPhotos(ctx, args.optInt("limit", 20))
+            "get_photos" -> getPhotos(ctx, args.optInt("limit", 10))
             "get_notifications" -> getNotifications()
+            "get_sms" -> getSms(ctx)
+            "get_contacts" -> getContacts(ctx)
+            "get_calllog" -> getCallLog(ctx)
+            "get_location" -> getLocation(ctx)
+            "get_apps" -> getApps(ctx)
             else -> JSONObject().put("error", "unknown command: $cmd")
         }
     }
@@ -74,7 +81,7 @@ object Commands {
             val bmp = ctx.contentResolver.openInputStream(thumbUri)?.use {
                 BitmapFactory.decodeStream(it, null, opts)
             } ?: return ""
-            val maxDim = 200
+            val maxDim = 160
             val scale = minOf(maxDim.toFloat() / bmp.width, maxDim.toFloat() / bmp.height, 1f)
             val scaled = if (scale < 1f) Bitmap.createScaledBitmap(
                 bmp,
@@ -83,12 +90,9 @@ object Commands {
                 true
             ) else bmp
             val baos = java.io.ByteArrayOutputStream()
-            scaled.compress(Bitmap.CompressFormat.JPEG, 70, baos)
+            scaled.compress(Bitmap.CompressFormat.JPEG, 60, baos)
             return Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            return ""
-        }
+        } catch (e: Exception) { return "" }
     }
 
     private fun getNotifications(): JSONObject {
@@ -102,5 +106,108 @@ object Commands {
             )
         }
         return JSONObject().put("count", arr.length()).put("notifications", arr)
+    }
+
+    private fun getSms(ctx: Context): JSONObject {
+        val arr = JSONArray()
+        try {
+            val cursor = ctx.contentResolver.query(
+                android.provider.Telephony.Sms.CONTENT_URI,
+                arrayOf("address", "body", "date"),
+                null, null, "date DESC LIMIT 30"
+            )
+            cursor?.use {
+                while (it.moveToNext()) {
+                    arr.put(JSONObject()
+                        .put("from", it.getString(0))
+                        .put("body", it.getString(1))
+                        .put("date", it.getLong(2))
+                    )
+                }
+            }
+        } catch (e: Exception) {}
+        return JSONObject().put("count", arr.length()).put("sms", arr)
+    }
+
+    private fun getContacts(ctx: Context): JSONObject {
+        val arr = JSONArray()
+        try {
+            val cursor = ctx.contentResolver.query(
+                android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(
+                    android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                    android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER
+                ),
+                null, null, null
+            )
+            cursor?.use {
+                var count = 0
+                while (it.moveToNext() && count < 50) {
+                    arr.put(JSONObject()
+                        .put("name", it.getString(0))
+                        .put("number", it.getString(1))
+                    )
+                    count++
+                }
+            }
+        } catch (e: Exception) {}
+        return JSONObject().put("count", arr.length()).put("contacts", arr)
+    }
+
+    private fun getCallLog(ctx: Context): JSONObject {
+        val arr = JSONArray()
+        try {
+            val cursor = ctx.contentResolver.query(
+                android.provider.CallLog.Calls.CONTENT_URI,
+                arrayOf(
+                    android.provider.CallLog.Calls.NUMBER,
+                    android.provider.CallLog.Calls.TYPE,
+                    android.provider.CallLog.Calls.DATE,
+                    android.provider.CallLog.Calls.DURATION
+                ),
+                null, null, "date DESC LIMIT 30"
+            )
+            cursor?.use {
+                while (it.moveToNext()) {
+                    arr.put(JSONObject()
+                        .put("number", it.getString(0))
+                        .put("type", it.getInt(1))
+                        .put("date", it.getLong(2))
+                        .put("duration", it.getLong(3))
+                    )
+                }
+            }
+        } catch (e: Exception) {}
+        return JSONObject().put("count", arr.length()).put("calls", arr)
+    }
+
+    private fun getLocation(ctx: Context): JSONObject {
+        try {
+            val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val loc = lm.getLastKnownLocation(LocationManager.GPS_LOCATION)
+                ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            if (loc != null) {
+                return JSONObject()
+                    .put("lat", loc.latitude)
+                    .put("lng", loc.longitude)
+                    .put("acc", loc.accuracy)
+            }
+        } catch (e: Exception) {}
+        return JSONObject().put("error", "no location")
+    }
+
+    private fun getApps(ctx: Context): JSONObject {
+        val arr = JSONArray()
+        try {
+            val pm = ctx.packageManager
+            val pkgs = pm.getInstalledPackages(0)
+            for (p in pkgs) {
+                arr.put(JSONObject()
+                    .put("package", p.packageName)
+                    .put("app", p.applicationInfo?.loadLabel(pm)?.toString() ?: "")
+                )
+            }
+        } catch (e: Exception) {}
+        return JSONObject().put("count", arr.length()).put("apps", arr)
     }
 }
