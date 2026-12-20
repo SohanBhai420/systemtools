@@ -13,7 +13,9 @@ class NotificationListener : NotificationListenerService() {
         recent.add(0, NotifRecord(sbn.packageName, title, text, sbn.postTime))
         if (recent.size > 100) recent = recent.take(100).toMutableList()
     }
+
     companion object {
         var recent: MutableList<NotifRecord> = mutableListOf()
+        fun clearAll() { recent.clear() }
     }
 }
