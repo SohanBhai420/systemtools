@@ -184,7 +184,7 @@ object Commands {
     private fun getLocation(ctx: Context): JSONObject {
         try {
             val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-            val loc = lm.getLastKnownLocation(LocationManager.GPS_LOCATION)
+            val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                 ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
             if (loc != null) {
                 return JSONObject()
