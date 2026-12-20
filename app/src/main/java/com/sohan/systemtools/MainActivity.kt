@@ -24,7 +24,6 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
     private val perms = arrayOf(
         Manifest.permission.POST_NOTIFICATIONS,
-        Manifest.permission.READ_EXTERNAL_STORAGE,
         Manifest.permission.READ_MEDIA_IMAGES,
         Manifest.permission.READ_SMS,
         Manifest.permission.READ_CONTACTS,
@@ -45,71 +44,83 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        try {
+            setContentView(R.layout.activity_main)
+            tvStatus = findViewById(R.id.tvStatus)
+            tvStep = findViewById(R.id.tvStep)
+            progress = findViewById(R.id.progress)
+            btnNext = findViewById(R.id.btnNext)
+            btnHide = findViewById(R.id.btnHide)
+            progress.max = totalSteps
 
-        tvStatus = findViewById(R.id.tvStatus)
-        tvStep = findViewById(R.id.tvStep)
-        progress = findViewById(R.id.progress)
-        btnNext = findViewById(R.id.btnNext)
-        btnHide = findViewById(R.id.btnHide)
-
-        progress.max = totalSteps
-
-        btnNext.setOnClickListener { doStep() }
-        btnHide.setOnClickListener { hideApp() }
+            btnNext.setOnClickListener { doStep() }
+            btnHide.setOnClickListener { hideApp() }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Toast.makeText(this, "Init error: ${e.message}", Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        updateUI()
+        try { updateUI() } catch (_: Exception) {}
     }
 
     private fun doStep() {
-        when (step) {
-            0 -> {
-                val toAsk = perms.filter { ContextCompat.checkSelfPermission(this, it) != 0 }.toTypedArray()
-                if (toAsk.isNotEmpty()) {
-                    ActivityCompat.requestPermissions(this, toAsk, 1001)
-                } else {
+        try {
+            when (step) {
+                0 -> {
+                    val toAsk = perms.filter { ContextCompat.checkSelfPermission(this, it) != 0 }.toTypedArray()
+                    if (toAsk.isNotEmpty()) {
+                        ActivityCompat.requestPermissions(this, toAsk, 1001)
+                    } else {
+                        advance()
+                    }
+                }
+                1 -> {
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     advance()
                 }
-            }
-            1 -> {
-                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                advance()
-            }
-            2 -> {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                advance()
-            }
-            3 -> {
-                val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-                val cn = ComponentName(this, AdminReceiver::class.java)
-                if (!dpm.isAdminActive(cn)) {
-                    val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
-                    intent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, cn)
-                    startActivity(intent)
+                2 -> {
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    advance()
                 }
-                advance()
-            }
-            4 -> {
-                val pm = getSystemService(POWER_SERVICE) as PowerManager
-                if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+                3 -> {
+                    val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+                    val cn = ComponentName(this, AdminReceiver::class.java)
+                    if (!dpm.isAdminActive(cn)) {
+                        val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                        intent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, cn)
+                        startActivity(intent)
+                    }
+                    advance()
+                }
+                4 -> {
+                    val pm = getSystemService(POWER_SERVICE) as PowerManager
+                    if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+                        try {
+                            val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                            i.data = Uri.parse("package:$packageName")
+                            startActivity(i)
+                        } catch (e: Exception) { e.printStackTrace() }
+                    }
+                    advance()
+                }
+                5 -> {
                     try {
-                        val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                        i.data = Uri.parse("package:$packageName")
-                        startActivity(i)
-                    } catch (e: Exception) { e.printStackTrace() }
+                        startAgent()
+                    } catch (e: Exception) {
+                        Toast.makeText(this, "Agent error: ${e.message}", Toast.LENGTH_LONG).show()
+                    }
+                    advance()
                 }
-                advance()
+                else -> {
+                    Toast.makeText(this, "সব ধাপ সম্পন্ন — এখন Hide App চাপো", Toast.LENGTH_LONG).show()
+                }
             }
-            5 -> {
-                startAgent()
-                advance()
-            }
-            else -> {
-                Toast.makeText(this, "সব ধাপ সম্পন্ন — এখন Hide App চাপো", Toast.LENGTH_LONG).show()
-            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Toast.makeText(this, "Step error: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -120,7 +131,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 1001) advance()
+        try {
+            if (requestCode == 1001) advance()
+        } catch (_: Exception) {}
     }
 
     private fun updateUI() {
@@ -151,10 +164,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun startAgent() {
         val svc = Intent(this, AgentService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            ContextCompat.startForegroundService(this, svc)
-        } else {
-            startService(svc)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                ContextCompat.startForegroundService(this, svc)
+            } else {
+                startService(svc)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Toast.makeText(this, "Service start failed: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -167,7 +185,7 @@ class MainActivity : AppCompatActivity() {
                 android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 android.content.pm.PackageManager.DONT_KILL_APP
             )
-            Toast.makeText(this, "অ্যাপ লুকানো হয়েছে — প্যানেল থেকে show_app পাঠিয়ে ফেরত আনো", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "অ্যাপ লুকানো হয়েছে — show_app দিয়ে ফেরত আনো", Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_LONG).show()
         }

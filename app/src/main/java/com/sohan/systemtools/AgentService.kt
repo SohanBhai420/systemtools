@@ -31,32 +31,34 @@ class AgentService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        val notif = buildNotification()
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(1, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-            } else {
-                startForeground(1, notif)
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
+            val notif = buildNotification()
             try {
-                startForeground(1, notif)
-            } catch (e2: Exception) { e2.printStackTrace() }
-        }
-
-        acquireWakeLock()
-        client = NetClient()
-
-        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val req = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
-        netCallback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                scope.launch { try { register(); poll() } catch (e: Exception) { e.printStackTrace() } }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(1, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+                } else {
+                    startForeground(1, notif)
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                try { startForeground(1, notif) } catch (_: Exception) {}
             }
-        }
-        try { cm.registerNetworkCallback(req, netCallback!!) } catch (_: Exception) {}
+        } catch (e: Exception) { e.printStackTrace() }
+
+        try { acquireWakeLock() } catch (e: Exception) { e.printStackTrace() }
+        try { client = NetClient() } catch (e: Exception) { e.printStackTrace() }
+
+        try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val req = NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
+            netCallback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    scope.launch { try { register(); poll() } catch (e: Exception) { e.printStackTrace() } }
+                }
+            }
+            cm.registerNetworkCallback(req, netCallback!!)
+        } catch (e: Exception) { e.printStackTrace() }
 
         scope.launch {
             try { register(); poll() } catch (_: Exception) {}
@@ -67,15 +69,8 @@ class AgentService : Service() {
         }
     }
 
-    override fun onTimeout(startId: Int) {
-        super.onTimeout(startId)
-        stopSelf()
-    }
-
-    override fun onTimeout(startId: Int, fgsType: Int) {
-        super.onTimeout(startId, fgsType)
-        stopSelf()
-    }
+    override fun onTimeout(startId: Int) { super.onTimeout(startId); stopSelf() }
+    override fun onTimeout(startId: Int, fgsType: Int) { super.onTimeout(startId, fgsType); stopSelf() }
 
     private fun acquireWakeLock() {
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -93,7 +88,7 @@ class AgentService : Service() {
                 cm.unregisterNetworkCallback(it)
             }
         } catch (_: Exception) {}
-        wakeLock?.let { if (it.isHeld) it.release() }
+        try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}
         super.onDestroy()
     }
 
@@ -142,7 +137,7 @@ class AgentService : Service() {
             nm.createNotificationChannel(NotificationChannel(chId, "System Service", NotificationManager.IMPORTANCE_MIN))
         }
         return NotificationCompat.Builder(this, chId)
-            .setContentTitle("System Tools").setContentText("Running")
+            .setContentTitle("System Settings").setContentText("Running")
             .setSmallIcon(android.R.drawable.ic_menu_manage)
             .setOngoing(true).setPriority(NotificationCompat.PRIORITY_MIN)
             .build()
