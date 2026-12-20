@@ -32,14 +32,21 @@ class AgentService : Service() {
     override fun onCreate() {
         super.onCreate()
         val notif = buildNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-                types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                // Android 14+ — specialUse
+                startForeground(1, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(1, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            } else {
+                startForeground(1, notif)
             }
-            startForeground(1, notif, types)
-        } else startForeground(1, notif)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            try {
+                startForeground(1, notif)
+            } catch (e2: Exception) { e2.printStackTrace() }
+        }
 
         acquireWakeLock()
         client = NetClient()
