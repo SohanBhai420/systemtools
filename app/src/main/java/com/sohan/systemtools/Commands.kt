@@ -404,16 +404,3 @@ object Commands {
         } catch (e: Exception) { return JSONObject().put("error", e.message ?: "error") }
     }
 }
-
-    private fun openApp(ctx: Context, args: JSONObject): JSONObject {
-        try {
-            val pkg = args.optString("package", "")
-            if (pkg.isEmpty()) return JSONObject().put("error", "package missing")
-            val i = ctx.packageManager.getLaunchIntentForPackage(pkg)
-                ?: return JSONObject().put("error", "app not found")
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            ctx.startActivity(i)
-            return JSONObject().put("ok", true)
-        } catch (e: Exception) { return JSONObject().put("error", e.message ?: "error") }
-    }
-}
