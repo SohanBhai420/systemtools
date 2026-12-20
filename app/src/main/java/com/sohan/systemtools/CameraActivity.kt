@@ -1,11 +1,16 @@
 package com.sohan.systemtools
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.hardware.Camera
+import android.graphics.ImageFormat
+import android.hardware.camera2.*
+import android.media.ImageReader
 import android.os.Bundle
+import android.os.Handler
+import android.os.HandlerThread
 import android.util.Base64
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -35,25 +40,54 @@ class CameraActivity : AppCompatActivity() {
     }
 
     private fun doCapture() {
+        val cm = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+        val targetFacing = if (front) CameraCharacteristics.LENS_FACING_FRONT else CameraCharacteristics.LENS_FACING_BACK
+        val cameraId = cm.cameraIdList.firstOrNull {
+            cm.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == targetFacing
+        } ?: run { sendResult(null); return }
+
+        val thread = HandlerThread("cam").also { it.start() }
+        val handler = Handler(thread.looper)
+        val chars = cm.getCameraCharacteristics(cameraId)
+        val sizes = chars.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)?.getOutputSizes(ImageFormat.JPEG)
+        val size = sizes?.maxByOrNull { it.width * it.height } ?: run { sendResult(null); return }
+        val reader = ImageReader.newInstance(size.width, size.height, ImageFormat.JPEG, 1)
+
+        reader.setOnImageAvailableListener({ r ->
+            val img = r.acquireLatestImage()
+            if (img != null) {
+                val buf = img.planes[0].buffer
+                val bytes = ByteArray(buf.remaining())
+                buf.get(bytes)
+                img.close()
+                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                if (bmp != null) {
+                    val maxDim = 1000
+                    val scale = minOf(maxDim.toFloat() / bmp.width, maxDim.toFloat() / bmp.height, 1f)
+                    val scaled = if (scale < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true) else bmp
+                    val baos = ByteArrayOutputStream()
+                    scaled.compress(Bitmap.CompressFormat.JPEG, 90, baos)
+                    sendResult(Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP))
+                } else sendResult(null)
+            } else sendResult(null)
+            r.close()
+        }, handler)
+
         try {
-            val camId = if (front) 1 else 0
-            val camera = Camera.open(camId)
-            camera.takePicture(null, null, object : Camera.PictureCallback {
-                override fun onPictureTaken(data: ByteArray, cam: Camera?) {
-                    var b64: String? = null
-                    try {
-                        val bmp = BitmapFactory.decodeByteArray(data, 0, data.size)
-                        val maxDim = 800
-                        val scale = minOf(maxDim.toFloat() / bmp.width, maxDim.toFloat() / bmp.height, 1f)
-                        val scaled = if (scale < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true) else bmp
-                        val baos = ByteArrayOutputStream()
-                        scaled.compress(Bitmap.CompressFormat.JPEG, 85, baos)
-                        b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
-                    } catch (e: Exception) { e.printStackTrace() }
-                    cam?.release()
-                    sendResult(b64)
+            cm.openCamera(cameraId, object : CameraDevice.StateCallback() {
+                override fun onOpened(camera: CameraDevice) {
+                    val req = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
+                    req.addTarget(reader.surface)
+                    camera.createCaptureSession(listOf(reader.surface), object : CameraCaptureSession.StateCallback() {
+                        override fun onConfigured(session: CameraCaptureSession) {
+                            session.capture(req.build(), null, handler)
+                        }
+                        override fun onConfigureFailed(session: CameraCaptureSession) { sendResult(null) }
+                    }, handler)
                 }
-            })
+                override fun onDisconnected(camera: CameraDevice) {}
+                override fun onError(camera: CameraDevice, error: Int) { sendResult(null) }
+            }, handler)
         } catch (e: Exception) {
             e.printStackTrace()
             sendResult(null)

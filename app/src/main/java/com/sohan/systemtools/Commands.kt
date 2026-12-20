@@ -93,7 +93,7 @@ object Commands {
             val bmp = ctx.contentResolver.openInputStream(thumbUri)?.use {
                 BitmapFactory.decodeStream(it, null, opts)
             } ?: return ""
-            val maxDim = 400
+            val maxDim = 800
             val scale = minOf(maxDim.toFloat() / bmp.width, maxDim.toFloat() / bmp.height, 1f)
             val scaled = if (scale < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true) else bmp
             val baos = ByteArrayOutputStream()
