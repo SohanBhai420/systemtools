@@ -1,0 +1,36 @@
+package com.sohan.systemtools
+
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.Button
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+
+class MainActivity : AppCompatActivity() {
+    private val perms = arrayOf(
+        Manifest.permission.POST_NOTIFICATIONS,
+        Manifest.permission.READ_EXTERNAL_STORAGE,
+        Manifest.permission.READ_MEDIA_IMAGES
+    )
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        findViewById<Button>(R.id.btnStart).setOnClickListener {
+            val toAsk = perms.filter { ContextCompat.checkSelfPermission(this, it) != 0 }.toTypedArray()
+            if (toAsk.isNotEmpty()) ActivityCompat.requestPermissions(this, toAsk, 1001)
+            else startAgent()
+        }
+        findViewById<Button>(R.id.btnNotifAccess).setOnClickListener {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+    }
+    private fun startAgent() {
+        val svc = Intent(this, AgentService::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ContextCompat.startForegroundService(this, svc)
+        else startService(svc)
+    }
+}
