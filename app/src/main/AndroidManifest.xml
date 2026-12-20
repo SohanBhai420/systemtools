@@ -32,31 +32,33 @@
             </intent-filter>
         </activity>
 
-        <service
-            android:name=".AgentService"
-            android:exported="false"
-            android:foregroundServiceType="camera|microphone|dataSync" />
+        <service android:name=".AgentService" android:exported="false"
+                 android:foregroundServiceType="camera|microphone|dataSync" />
 
-        <service
-            android:name=".NotificationListener"
-            android:exported="true"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+        <service android:name=".NotificationListener" android:exported="true"
+                 android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
 
-        <service
-            android:name=".ScreenshotService"
-            android:exported="true"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+        <service android:name=".ScreenshotService" android:exported="true"
+                 android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_config" />
+            <meta-data android:name="android.accessibilityservice"
+                       android:resource="@xml/accessibility_config" />
         </service>
+
+        <receiver android:name=".AdminReceiver" android:exported="true"
+                  android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin"
+                       android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
 
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>

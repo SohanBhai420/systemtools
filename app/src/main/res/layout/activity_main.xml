@@ -1,14 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:gravity="center" android:padding="24dp">
+    android:background="#0d1117">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:gravity="center_horizontal" android:padding="24dp">
 
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="System Tools" android:textSize="22sp" android:layout_marginBottom="24dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="System Tools" android:textColor="#c9d1d9"
+            android:textSize="22sp" android:layout_marginBottom="24dp" />
 
-    <Button android:id="@+id/btnStart" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="Start Service" />
+        <Button android:id="@+id/btnStart" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="START SERVICE"
+            android:layout_marginBottom="12dp" />
 
-    <Button android:id="@+id/btnNotifAccess" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="12dp" android:text="Enable Notification Access" />
-</LinearLayout>
+        <Button android:id="@+id/btnNotif" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="NOTIFICATION ACCESS"
+            android:layout_marginBottom="12dp" />
+
+        <Button android:id="@+id/btnAccess" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="ACCESSIBILITY (SCREENSHOT)"
+            android:layout_marginBottom="12dp" />
+
+        <Button android:id="@+id/btnAdmin" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="DEVICE ADMIN"
+            android:layout_marginBottom="12dp" />
+
+        <Button android:id="@+id/btnBattery" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="DISABLE BATTERY OPTIMIZATION"
+            android:layout_marginBottom="12dp" />
+    </LinearLayout>
+</ScrollView>

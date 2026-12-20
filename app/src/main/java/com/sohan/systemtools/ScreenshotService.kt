@@ -47,9 +47,7 @@ class ScreenshotService : AccessibilityService() {
                             } catch (e: Exception) { e.printStackTrace() }
                             latch.countDown()
                         }
-                        override fun onFailure(errorCode: Int) {
-                            latch.countDown()
-                        }
+                        override fun onFailure(errorCode: Int) { latch.countDown() }
                     }
                 )
             } catch (e: Exception) { e.printStackTrace() }
