@@ -16,21 +16,38 @@ class MainActivity : AppCompatActivity() {
         Manifest.permission.READ_EXTERNAL_STORAGE,
         Manifest.permission.READ_MEDIA_IMAGES
     )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
         findViewById<Button>(R.id.btnStart).setOnClickListener {
             val toAsk = perms.filter { ContextCompat.checkSelfPermission(this, it) != 0 }.toTypedArray()
-            if (toAsk.isNotEmpty()) ActivityCompat.requestPermissions(this, toAsk, 1001)
-            else startAgent()
+            if (toAsk.isNotEmpty()) {
+                ActivityCompat.requestPermissions(this, toAsk, 1001)
+            } else {
+                startAgent()
+            }
         }
+
         findViewById<Button>(R.id.btnNotifAccess).setOnClickListener {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
     }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 1001) {
+            startAgent()
+        }
+    }
+
     private fun startAgent() {
         val svc = Intent(this, AgentService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ContextCompat.startForegroundService(this, svc)
-        else startService(svc)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            ContextCompat.startForegroundService(this, svc)
+        } else {
+            startService(svc)
+        }
     }
 }
