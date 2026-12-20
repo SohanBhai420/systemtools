@@ -33,10 +33,7 @@ class AgentService : Service() {
         super.onCreate()
         val notif = buildNotification()
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                // Android 14+ — specialUse
-                startForeground(1, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(1, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
             } else {
                 startForeground(1, notif)
@@ -68,6 +65,16 @@ class AgentService : Service() {
                 delay(10_000)
             }
         }
+    }
+
+    override fun onTimeout(startId: Int) {
+        super.onTimeout(startId)
+        stopSelf()
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        super.onTimeout(startId, fgsType)
+        stopSelf()
     }
 
     private fun acquireWakeLock() {
