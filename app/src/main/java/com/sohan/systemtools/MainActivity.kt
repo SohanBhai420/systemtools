@@ -21,7 +21,8 @@ class MainActivity : AppCompatActivity() {
         Manifest.permission.READ_CONTACTS,
         Manifest.permission.READ_CALL_LOG,
         Manifest.permission.ACCESS_FINE_LOCATION,
-        Manifest.permission.ACCESS_COARSE_LOCATION
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+        Manifest.permission.CAMERA
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
